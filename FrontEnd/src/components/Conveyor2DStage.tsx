@@ -24,10 +24,10 @@ export function Conveyor2DStage({
     <div className="cad-viewport">
       <div className="cad-scale-ruler">
         <span>X: 0 mm [ZONA CARGA]</span>
-        <span>X: 450 mm [B1 / I3]</span>
-        <span>X: 1150 mm [ESTACIÓN A / I4 / Q2]</span>
-        <span>X: 1800 mm [ESTACIÓN B / I5 / Q3]</span>
-        <span>X: 2400 mm [COLA]</span>
+        <span>X: 450 mm [S_PRESENCIA / I3]</span>
+        <span>X: 1150 mm [S_TIPO_A / I4 / ACT_DESV_A Q2]</span>
+        <span>X: 1800 mm [S_TIPO_B / I5 / ACT_DESV_B Q3]</span>
+        <span>X: 2400 mm [COLA / DESCARGA]</span>
       </div>
 
       {/* Haces de luz óptica de los sensores */}
@@ -38,8 +38,8 @@ export function Conveyor2DStage({
       {/* Actuador Neumático A (Q2) */}
       <div className="pneumatic-actuator" style={{ left: 'calc(48% - 74px)' }}>
         <div className={`cylinder-housing ${plcState?.q2_DesviadorCarrilA ? 'energized' : ''}`}>
-          <span className="cyl-tag">CILINDRO Y1 [Q2]</span>
-          <span className="cyl-sub">FESTO DSNU-25 // CAT-A</span>
+          <span className="cyl-tag">ACT_DESV_A [Q2]</span>
+          <span className="cyl-sub">FESTO DSNU-25 // CARRIL A</span>
         </div>
         <div className={`piston-shaft ${plcState?.q2_DesviadorCarrilA ? 'extended' : ''}`} />
         <div className="pusher-blade" />
@@ -48,8 +48,8 @@ export function Conveyor2DStage({
       {/* Actuador Neumático B (Q3) */}
       <div className="pneumatic-actuator" style={{ left: 'calc(74% - 74px)' }}>
         <div className={`cylinder-housing ${plcState?.q3_DesviadorCarrilB ? 'energized' : ''}`}>
-          <span className="cyl-tag">CILINDRO Y2 [Q3]</span>
-          <span className="cyl-sub">FESTO DSNU-25 // CAT-B</span>
+          <span className="cyl-tag">ACT_DESV_B [Q3]</span>
+          <span className="cyl-sub">FESTO DSNU-25 // CARRIL B</span>
         </div>
         <div className={`piston-shaft ${plcState?.q3_DesviadorCarrilB ? 'extended' : ''}`} />
         <div className="pusher-blade" />
@@ -58,7 +58,7 @@ export function Conveyor2DStage({
       {/* Motor Motriz Izquierdo (M1 / Q1) */}
       <div className="roller-housing drive-left">
         <div className={`roller-wheel ${plcState?.q1_MotorBanda ? 'spinning' : ''}`} />
-        <span className="motor-tag">M1 [Q1]</span>
+        <span className="motor-tag">MOTOR_BANDA [Q1]</span>
       </div>
 
       {/* Rodillo Tensor Derecho */}
@@ -95,24 +95,24 @@ export function Conveyor2DStage({
       {/* Sensores Fotoeléctricos Inferiores */}
       <div className="photo-sensor" style={{ left: '18%' }}>
         <span className={`sensor-lamp ${sensorI3Active ? 'on' : ''}`} />
-        <span>B1 [I3: INICIO]</span>
+        <span>S_PRESENCIA [I3]</span>
       </div>
 
       <div className="photo-sensor" style={{ left: '48%' }}>
         <span className={`sensor-lamp ${sensorI4Active ? 'on' : ''}`} />
-        <span>B2 [I4: DETECTOR A]</span>
+        <span>S_TIPO_A [I4]</span>
       </div>
 
       <div className="photo-sensor" style={{ left: '74%' }}>
         <span className={`sensor-lamp ${sensorI5Active ? 'on' : ''}`} />
-        <span>B3 [I5: DETECTOR B]</span>
+        <span>S_TIPO_B [I5]</span>
       </div>
 
       {/* Tolva / Carril de Descarga A */}
       <div className="discharge-chute chute-a" style={{ left: 'calc(48% - 98px)' }}>
         <div className="chute-header">
-          <span>COLECTOR 01 // CAT-A</span>
-          <span>B003</span>
+          <span>CARRIL A // CAT-A</span>
+          <span>CONTADOR C1</span>
         </div>
         <div className="lcd-counter-display">
           <span className="lcd-label">UNIDADES</span>
@@ -123,8 +123,8 @@ export function Conveyor2DStage({
       {/* Tolva / Carril de Descarga B */}
       <div className="discharge-chute chute-b" style={{ left: 'calc(74% - 98px)' }}>
         <div className="chute-header">
-          <span>COLECTOR 02 // CAT-B</span>
-          <span>B004</span>
+          <span>CARRIL B // CAT-B</span>
+          <span>CONTADOR C2</span>
         </div>
         <div className="lcd-counter-display">
           <span className="lcd-label">UNIDADES</span>

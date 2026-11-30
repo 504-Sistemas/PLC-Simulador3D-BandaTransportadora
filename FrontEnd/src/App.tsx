@@ -7,12 +7,12 @@ import { industrialAudio } from './utils/industrialAudio';
 import './App.css';
 
 const STATE_CODES: Record<number, { code: string; label: string }> = {
-  0: { code: 'STAT-00', label: 'STANDBY / DETENIDO' },
-  1: { code: 'RUN-10', label: 'BANDA EN MARCHA' },
-  2: { code: 'TRN-20', label: 'PIEZA EN TRÁNSITO' },
-  3: { code: 'ACT-31', label: 'DESVÍO CARRIL A (Q2)' },
-  4: { code: 'ACT-32', label: 'DESVÍO CARRIL B (Q3)' },
-  5: { code: 'ALM-99', label: 'FALLA / ATASCO ENCLAVADO' },
+  0: { code: 'E0 / REPOSO', label: 'STANDBY (MOTOR_BANDA Q1 OFF)' },
+  1: { code: 'E1 / MARCHA', label: 'BANDA EN TRASLACIÓN (MOTOR_BANDA Q1 ON)' },
+  2: { code: 'E1.5 / TRÁNSITO', label: 'PIEZA EN TRÁNSITO (SUPERVISIÓN WATCHDOG)' },
+  3: { code: 'E2 / CLASIF-A', label: 'ACT_DESV_A (Q2) ACTIVO (1.5s)' },
+  4: { code: 'E2 / CLASIF-B', label: 'ACT_DESV_B (Q3) ACTIVO (1.5s)' },
+  5: { code: 'E3 / FALLA', label: 'ALARMA_ATASCO (Q4) ENCLAVADA [EXIGE RESET_ALARM I6]' },
 };
 
 function App() {
@@ -301,21 +301,21 @@ function App() {
                 disabled={!plcState?.q1_MotorBanda || piece !== null}
                 onClick={() => spawnPiece('A', false)}
               >
-                [INYECTAR LOTE A] Metálica / Alta
+                [LOTE A] S_TIPO_A → ACT_DESV_A (Q2)
               </button>
               <button
                 className="ind-action-btn lot-b"
                 disabled={!plcState?.q1_MotorBanda || piece !== null}
                 onClick={() => spawnPiece('B', false)}
               >
-                [INYECTAR LOTE B] Polímero / Baja
+                [LOTE B] S_TIPO_B → ACT_DESV_B (Q3)
               </button>
               <button
                 className="ind-action-btn jam-sim"
                 disabled={!plcState?.q1_MotorBanda || piece !== null}
                 onClick={() => spawnPiece('A', true)}
               >
-                [ENSAYO FALLA] Obstrucción en Banda
+                [ENSAYO FALLA] Atasco Watchdog (&gt;4.0s en I3)
               </button>
               {piece && (
                 <button className="ind-action-btn" onClick={() => setPiece(null)}>
@@ -363,61 +363,60 @@ function App() {
                   onClick={() => sendSensorSignal('I1', true)}
                 >
                   <span className="btn-symbol">[ I ]</span>
-                  <span className="btn-title">MARCHA LÍNEA</span>
+                  <span className="btn-title">START</span>
                   <span className="btn-addr">ENTRADA DIGITAL I1 (NA)</span>
                 </button>
 
                 <button
                   className="iec-pushbutton stop-red"
                   onClick={() => {
-                    sendSensorSignal('I6', false);
                     sendSensorSignal('I2', true);
-                    setPiece(null);
                   }}
                 >
                   <span className="btn-symbol">[ O ]</span>
-                  <span className="btn-title">PARO / REARME</span>
-                  <span className="btn-addr">ENTRADA DIGITAL I2 (NC)</span>
+                  <span className="btn-title">STOP</span>
+                  <span className="btn-addr">PARADA GENERAL I2 (NC)</span>
                 </button>
 
                 <button
-                  className={`iec-pushbutton fault-amber ${plcState?.i6_SensorAtasco ? 'latched' : ''}`}
-                  onClick={() => sendSensorSignal('I6', !plcState?.i6_SensorAtasco)}
+                  className={`iec-pushbutton fault-amber ${plcState?.q4_AlarmaAtasco ? 'pulse-alarm' : ''}`}
+                  onClick={() => {
+                    sendSensorSignal('I6', true);
+                    setPiece(null);
+                  }}
                 >
-                  <span className="btn-title">
-                    {plcState?.i6_SensorAtasco ? 'LIBERAR ATASCO' : 'FORZAR ATASCO'}
-                  </span>
-                  <span className="btn-addr">SENSOR DE FALLA I6</span>
+                  <span className="btn-title">RESET_ALARM</span>
+                  <span className="btn-addr">REARME FALLA I6 (NA)</span>
                 </button>
 
                 <button className="iec-pushbutton util-steel" onClick={resetCounters}>
                   <span className="btn-title">RESET LOTE</span>
-                  <span className="btn-addr">CONTADORES B003/B004 = 0</span>
+                  <span className="btn-addr">CONTADORES C1 / C2 = 0</span>
                 </button>
               </div>
 
               <div className="commissioning-strip">
                 <div className="strip-caption">
-                  Forzado de Señales de Campo (Modo Comisionamiento Manual):
+                  Forzado de Señales de Sensores (Comisionamiento Manual):
                 </div>
                 <div className="pulse-grid">
                   <button
                     className="terminal-pulse-btn"
                     onClick={() => sendSensorSignal('I3', true)}
                   >
-                    PULSO I3 [INICIO]
+                    PULSO S_PRESENCIA [I3]
                   </button>
                   <button
                     className="terminal-pulse-btn"
                     onClick={() => sendSensorSignal('I4', true)}
                   >
-                    PULSO I4 [CAT-A]
+                    PULSO S_TIPO_A [I4]
                   </button>
                   <button
                     className="terminal-pulse-btn"
                     onClick={() => sendSensorSignal('I5', true)}
                   >
-                    PULSO I5 [CAT-B]
+                    PULSO S_TIPO_B [I5]
                   </button>
                 </div>
               </div>
@@ -455,22 +454,22 @@ function App() {
                       sensorI3Active || plcState?.estadoActual === 2 ? 'high' : ''
                     }`}
                   />
-                  <span>PRES</span>
+                  <span>S_PRES</span>
                 </div>
                 <div className="terminal-pin">
                   <span>DI I4</span>
                   <div className={`pin-led ${sensorI4Active ? 'high' : ''}`} />
-                  <span>CAT-A</span>
+                  <span>S_TIPO_A</span>
                 </div>
                 <div className="terminal-pin">
                   <span>DI I5</span>
                   <div className={`pin-led ${sensorI5Active ? 'high' : ''}`} />
-                  <span>CAT-B</span>
+                  <span>S_TIPO_B</span>
                 </div>
                 <div className="terminal-pin">
                   <span>DI I6</span>
-                  <div className={`pin-led ${plcState?.i6_SensorAtasco ? 'high-alarm' : ''}`} />
-                  <span>FAULT</span>
+                  <div className={`pin-led ${plcState?.q4_AlarmaAtasco ? 'high-alarm' : ''}`} />
+                  <span>RESET_ALM</span>
                 </div>
               </div>
 
@@ -485,7 +484,7 @@ function App() {
                 <tbody>
                   <tr>
                     <td>DO Q1</td>
-                    <td>Contactor Motor Banda (M1)</td>
+                    <td>MOTOR_BANDA (Motor Eléctrico Transportadora)</td>
                     <td>
                       <span
                         className={`state-pill ${
@@ -498,7 +497,7 @@ function App() {
                   </tr>
                   <tr>
                     <td>DO Q2</td>
-                    <td>Solenoide Desviador A (Y1)</td>
+                    <td>ACT_DESV_A (Cilindro Neumático Carril A)</td>
                     <td>
                       <span
                         className={`state-pill ${
@@ -511,7 +510,7 @@ function App() {
                   </tr>
                   <tr>
                     <td>DO Q3</td>
-                    <td>Solenoide Desviador B (Y2)</td>
+                    <td>ACT_DESV_B (Cilindro Neumático Carril B)</td>
                     <td>
                       <span
                         className={`state-pill ${
@@ -524,7 +523,7 @@ function App() {
                   </tr>
                   <tr>
                     <td>DO Q4</td>
-                    <td>Baliza / Sirena de Atasco (H1)</td>
+                    <td>ALARMA_ATASCO (Luz Estroboscópica / Sirena)</td>
                     <td>
                       <span
                         className={`state-pill ${
@@ -552,11 +551,11 @@ function App() {
               <div className="fbd-block-list">
                 <div className="fbd-card">
                   <div className="fbd-card-header">
-                    <span>BLOQUE B001 // TON WATCHDOG TRÁNSITO</span>
+                    <span>BLOQUE B001 // TON WATCHDOG SUPERVISIÓN</span>
                     <span>RET. CONEXIÓN</span>
                   </div>
                   <div className="fbd-card-metrics">
-                    <span>PREAJUSTE (PT): 5.00 s</span>
+                    <span>PREAJUSTE (PT): 4.00 s</span>
                     <span>
                       ACTUAL (ET):{' '}
                       <span className="fbd-val">
@@ -568,11 +567,11 @@ function App() {
 
                 <div className="fbd-card">
                   <div className="fbd-card-header">
-                    <span>BLOQUE B002 // TON PULSO NEUMÁTICO</span>
+                    <span>BLOQUES B003 / B004 // TON PULSO DESVIADORES</span>
                     <span>RET. CONEXIÓN</span>
                   </div>
                   <div className="fbd-card-metrics">
-                    <span>PREAJUSTE (PT): 1.00 s</span>
+                    <span>PREAJUSTE (PT): 1.50 s</span>
                     <span>
                       ACTUAL (ET):{' '}
                       <span className="fbd-val">
@@ -584,11 +583,11 @@ function App() {
 
                 <div className="fbd-card">
                   <div className="fbd-card-header">
-                    <span>BLOQUE B003 // CONTADOR CATEGORÍA A</span>
-                    <span>UP/DOWN CNT</span>
+                    <span>CONTADOR C1 // BLOQUE B005 (CATEGORÍA A)</span>
+                    <span>UP CNT</span>
                   </div>
                   <div className="fbd-card-metrics">
-                    <span>SENSOR ASOCIADO: I4</span>
+                    <span>SENSOR ASOCIADO: S_TIPO_A (I4)</span>
                     <span>
                       CONTEO (CNT):{' '}
                       <span className="fbd-val">{plcState?.contadorCategoriaA ?? 0} Pzas</span>
@@ -598,11 +597,11 @@ function App() {
 
                 <div className="fbd-card">
                   <div className="fbd-card-header">
-                    <span>BLOQUE B004 // CONTADOR CATEGORÍA B</span>
-                    <span>UP/DOWN CNT</span>
+                    <span>CONTADOR C2 // BLOQUE B006 (CATEGORÍA B)</span>
+                    <span>UP CNT</span>
                   </div>
                   <div className="fbd-card-metrics">
-                    <span>SENSOR ASOCIADO: I5</span>
+                    <span>SENSOR ASOCIADO: S_TIPO_B (I5)</span>
                     <span>
                       CONTEO (CNT):{' '}
                       <span className="fbd-val">{plcState?.contadorCategoriaB ?? 0} Pzas</span>

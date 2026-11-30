@@ -604,15 +604,15 @@ export function Conveyor3DStage({
 
     const binAStack = createDischargeStation(
       percentToWorldX(48),
-      'COLECTOR 01 // CAT-A',
-      'LOTE METÁLICO',
+      'CARRIL A // CAT-A',
+      'ACT_DESV_A [Q2] - C1',
       0x0ea5e9,
       '#38bdf8'
     );
     const binBStack = createDischargeStation(
       percentToWorldX(74),
-      'COLECTOR 02 // CAT-B',
-      'LOTE POLÍMERO',
+      'CARRIL B // CAT-B',
+      'ACT_DESV_B [Q3] - C2',
       0xf59e0b,
       '#fbbf24'
     );

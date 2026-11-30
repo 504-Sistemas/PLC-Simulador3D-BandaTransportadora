@@ -70,26 +70,36 @@ public class ConveyorPlcService : BackgroundService
     {
         lock (_lock)
         {
-            // --- 1. PRIORIDAD: DETECCIÓN DE ATASCO DIRECTO (Sensor I6) ---
-            if (_state.I6_SensorAtasco)
-            {
-                DispararAlarmaAtasco("¡ALARMA (Q4)! Sensor de atasco físico (I6) activado. Banda detenida.");
-                return;
-            }
-
-            // --- 2. BOTÓN DE PARO / RESET DE ALARMA (I2) ---
+            // --- 1. PARADA GENERAL / EMERGENCIA (I2 - STOP NC) ---
             if (_state.I2_Paro)
             {
                 _state.I2_Paro = false; // Consumimos el pulso del botón
                 _state.Q1_MotorBanda = false;
                 _state.Q2_DesviadorCarrilA = false;
                 _state.Q3_DesviadorCarrilB = false;
-                _state.Q4_AlarmaAtasco = false;
                 _state.TiempoActualTransitoSeg = 0;
                 _state.TiempoActualDesviadorSeg = 0;
-                _state.EstadoActual = EstadoBanda.Detenido;
-                _state.MensajeHmi = "Sistema detenido y rearmado (I2). Presione MARCHA (I1).";
+                if (_state.EstadoActual != EstadoBanda.AlarmaAtasco)
+                {
+                    _state.EstadoActual = EstadoBanda.Detenido;
+                    _state.MensajeHmi = "Parada general ejecutada por STOP (I2). Presione START (I1) para reanudar.";
+                }
                 return;
+            }
+
+            // --- 2. PULSADOR DE DESENCLAVE DE ALARMA (I6 - RESET_ALARM) ---
+            if (_state.I6_SensorAtasco)
+            {
+                _state.I6_SensorAtasco = false;
+                if (_state.EstadoActual == EstadoBanda.AlarmaAtasco || _state.Q4_AlarmaAtasco)
+                {
+                    _state.Q4_AlarmaAtasco = false;
+                    _state.TiempoActualTransitoSeg = 0;
+                    _state.TiempoActualDesviadorSeg = 0;
+                    _state.EstadoActual = EstadoBanda.Detenido;
+                    _state.MensajeHmi = "Falla desenclavada por RESET_ALARM (I6). Sistema en Reposo (E0). Presione START (I1).";
+                    return;
+                }
             }
 
             // --- 3. MÁQUINA DE ESTADOS DEL PROCESO DE CLASIFICACIÓN ---

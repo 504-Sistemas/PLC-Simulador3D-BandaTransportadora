@@ -949,11 +949,18 @@
   color: #fcd34d;
 }
 
-.iec-pushbutton.fault-amber.latched {
+.iec-pushbutton.fault-amber.latched,
+.iec-pushbutton.fault-amber.pulse-alarm {
   background: #991b1b;
   border-color: #f87171;
   color: #ffffff;
-  box-shadow: 0 0 14px rgba(239, 68, 68, 0.5);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.65);
+  animation: pulse-alarm-btn 0.7s infinite alternate;
+}
+
+@keyframes pulse-alarm-btn {
+  from { opacity: 0.85; }
+  to { opacity: 1; box-shadow: 0 0 22px rgba(239, 68, 68, 0.9); }
 }
 
 .iec-pushbutton.util-steel {

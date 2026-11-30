@@ -32,15 +32,15 @@ public class ConveyorPlcState
     public int TotalClasificadas => ContadorCategoriaA + ContadorCategoriaB;
 
     // --- TEMPORIZADORES TON (Bloques TON en LOGO!) ---
-    // TON 1: Supervisión de tránsito (detecta si una pieza tarda demasiado y se atasca)
-    public double TiempoMaximoTransitoSeg { get; set; } = 5.0;
+    // TON 1: Supervisión Watchdog (t_max = 4.0s según documento oficial)
+    public double TiempoMaximoTransitoSeg { get; set; } = 4.0;
     public double TiempoActualTransitoSeg { get; set; } = 0.0;
 
-    // TON 2: Tiempo que dura extendido el cilindro neumático empujando la pieza
-    public double TiempoPulsoDesviadorSeg { get; set; } = 1.0;
+    // TON 2: Tiempo de pulso cilindro neumático (1.5s según documento oficial)
+    public double TiempoPulsoDesviadorSeg { get; set; } = 1.5;
     public double TiempoActualDesviadorSeg { get; set; } = 0.0;
 
     // --- ESTADO GENERAL PARA LA MAQUETA ---
     public EstadoBanda EstadoActual { get; set; } = EstadoBanda.Detenido;
-    public string MensajeHmi { get; set; } = "Sistema detenido. Presione MARCHA (I1) para arrancar la banda.";
+    public string MensajeHmi { get; set; } = "Sistema en Reposo (E0). Presione START (I1) para arrancar la transportadora.";
 }

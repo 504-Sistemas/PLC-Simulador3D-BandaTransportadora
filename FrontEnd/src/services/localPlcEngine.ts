@@ -24,13 +24,13 @@ export class LocalPlcEngine {
     contadorCategoriaB: 0,
     totalClasificadas: 0,
 
-    tiempoMaximoTransitoSeg: 5.0,
+    tiempoMaximoTransitoSeg: 4.0,
     tiempoActualTransitoSeg: 0.0,
-    tiempoPulsoDesviadorSeg: 1.0,
+    tiempoPulsoDesviadorSeg: 1.5,
     tiempoActualDesviadorSeg: 0.0,
 
     estadoActual: 0, // Detenido
-    mensajeHmi: 'Sistema detenido. Presione MARCHA (I1) para arrancar la banda.',
+    mensajeHmi: 'Sistema en Reposo (E0). Presione START (I1) para arrancar la banda transportadora.',
   };
 
   private timer: number | null = null;
@@ -82,6 +82,16 @@ export class LocalPlcEngine {
         this.state.i5_SensorClasificacionB = value;
         break;
       case 'I6':
+        // RESET_ALARM: Pulsador NO para reconocer y desenclavar la falla de atasco (BandaTransportadora.pdf)
+        if (value) {
+          if (this.state.q4_AlarmaAtasco || this.state.estadoActual === 5) {
+            this.state.q4_AlarmaAtasco = false;
+            this.state.tiempoActualTransitoSeg = 0;
+            this.state.tiempoActualDesviadorSeg = 0;
+            this.state.estadoActual = 0; // Retorno a Reposo (E0)
+            this.state.mensajeHmi = 'Falla desenclavada por RESET_ALARM (I6). Sistema en Reposo (E0). Presione START (I1).';
+          }
+        }
         this.state.i6_SensorAtasco = value;
         break;
     }
@@ -109,26 +119,34 @@ export class LocalPlcEngine {
   }
 
   private step(dt: number): void {
-    // --- 1. PRIORIDAD: SENSOR DE ATASCO FÍSICO (I6) ---
-    if (this.state.i6_SensorAtasco) {
-      this.triggerJamAlarm('¡ALARMA (Q4)! Sensor de atasco físico (I6) activado. Banda detenida.');
-      this.broadcast();
-      return;
-    }
-
-    // --- 2. BOTÓN DE PARO / REARME DE ALARMA (I2) ---
+    // --- 1. PARADA GENERAL / EMERGENCIA (I2 - STOP NC) ---
     if (this.state.i2_Paro) {
       this.state.i2_Paro = false; // Consumir el pulso
       this.state.q1_MotorBanda = false;
       this.state.q2_DesviadorCarrilA = false;
       this.state.q3_DesviadorCarrilB = false;
-      this.state.q4_AlarmaAtasco = false;
       this.state.tiempoActualTransitoSeg = 0;
       this.state.tiempoActualDesviadorSeg = 0;
-      this.state.estadoActual = 0; // Detenido
-      this.state.mensajeHmi = 'Sistema detenido y rearmado (I2). Presione MARCHA (I1).';
+      if (this.state.estadoActual !== 5) {
+        this.state.estadoActual = 0; // Detenido / Reposo (E0)
+        this.state.mensajeHmi = 'Sistema detenido por STOP (I2). Presione START (I1) para reanudar.';
+      }
       this.broadcast();
       return;
+    }
+
+    // --- 2. PULSADOR DE DESENCLAVE DE ALARMA (I6 - RESET_ALARM) ---
+    if (this.state.i6_SensorAtasco) {
+      this.state.i6_SensorAtasco = false;
+      if (this.state.estadoActual === 5 || this.state.q4_AlarmaAtasco) {
+        this.state.q4_AlarmaAtasco = false;
+        this.state.tiempoActualTransitoSeg = 0;
+        this.state.tiempoActualDesviadorSeg = 0;
+        this.state.estadoActual = 0; // Retorno a E0 (Reposo)
+        this.state.mensajeHmi = 'Falla desenclavada por RESET_ALARM (I6). Sistema en Reposo (E0). Presione START (I1).';
+        this.broadcast();
+        return;
+      }
     }
 
     // --- 3. MÁQUINA DE ESTADOS DEL PROCESO DE CLASIFICACIÓN ---
@@ -163,7 +181,7 @@ export class LocalPlcEngine {
         // Supervisión Watchdog TON (Superación de tiempo máximo de tránsito)
         if (this.state.tiempoActualTransitoSeg >= this.state.tiempoMaximoTransitoSeg) {
           this.triggerJamAlarm(
-            `¡ALARMA DE ATASCO (Q4)! La pieza superó el tiempo máximo de tránsito (${this.state.tiempoMaximoTransitoSeg.toFixed(1)}s).`
+            `¡ALARMA_ATASCO (Q4)! La pieza superó el tiempo máximo Watchdog (${this.state.tiempoMaximoTransitoSeg.toFixed(1)}s en S_PRESENCIA I3). Presione RESET_ALARM (I6).`
           );
           break;
         }
