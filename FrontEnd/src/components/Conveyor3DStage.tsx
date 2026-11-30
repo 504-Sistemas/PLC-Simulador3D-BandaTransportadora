@@ -180,7 +180,11 @@ export function Conveyor3DStage({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 80);
     camera.position.set(...CAMERA_PRESETS.iso.pos);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
