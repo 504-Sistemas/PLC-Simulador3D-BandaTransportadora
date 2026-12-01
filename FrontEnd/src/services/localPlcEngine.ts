@@ -86,6 +86,7 @@ export class LocalPlcEngine {
         if (value) {
           if (this.state.q4_AlarmaAtasco || this.state.estadoActual === 5) {
             this.state.q4_AlarmaAtasco = false;
+            this.state.i1_Marcha = false; // Cero rearranque automático tras RESET_ALARM
             this.state.tiempoActualTransitoSeg = 0;
             this.state.tiempoActualDesviadorSeg = 0;
             this.state.estadoActual = 0; // Retorno a Reposo (E0)
@@ -122,6 +123,7 @@ export class LocalPlcEngine {
     // --- 1. PARADA GENERAL / EMERGENCIA (I2 - STOP NC) ---
     if (this.state.i2_Paro) {
       this.state.i2_Paro = false; // Consumir el pulso
+      this.state.i1_Marcha = false; // Limpiar cualquier pulso latente de START
       this.state.q1_MotorBanda = false;
       this.state.q2_DesviadorCarrilA = false;
       this.state.q3_DesviadorCarrilB = false;
@@ -140,6 +142,7 @@ export class LocalPlcEngine {
       this.state.i6_SensorAtasco = false;
       if (this.state.estadoActual === 5 || this.state.q4_AlarmaAtasco) {
         this.state.q4_AlarmaAtasco = false;
+        this.state.i1_Marcha = false; // Cero rearranque automático tras RESET_ALARM
         this.state.tiempoActualTransitoSeg = 0;
         this.state.tiempoActualDesviadorSeg = 0;
         this.state.estadoActual = 0; // Retorno a E0 (Reposo)
@@ -233,6 +236,7 @@ export class LocalPlcEngine {
         break;
 
       case 5: // AlarmaAtasco
+        this.state.i1_Marcha = false; // Descartar intentos de START mientras haya falla (bloqueo mandatorio)
         this.state.q1_MotorBanda = false;
         this.state.q2_DesviadorCarrilA = false;
         this.state.q3_DesviadorCarrilB = false;
