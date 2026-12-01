@@ -125,8 +125,8 @@ function App() {
         // Mantener centrada frente al pistón mientras el ciclo de scan (<=100ms) activa Q2/Q3
         if (current.triggeredClassify) return current;
 
-        // Velocidad 1:1 con las nervaduras de la banda (~143 px/s: 2.1s a Estación A, 3.9s a Estación B)
-        const nextX = current.xPercent + 0.72;
+        // Velocidad calibrada para margen seguro bajo Watchdog 4.0s (~1.6s a Estación A, ~2.9s a Estación B)
+        const nextX = current.xPercent + 0.95;
 
         if (!current.triggeredI3 && nextX >= 18) {
           sendSensorSignal('I3', true);
