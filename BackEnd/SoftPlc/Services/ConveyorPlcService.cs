@@ -74,6 +74,9 @@ public class ConveyorPlcService : BackgroundService
             if (_state.I2_Paro)
             {
                 _state.I2_Paro = false; // Consumimos el pulso del botón
+                _state.I1_Marcha = false;
+                _state.I4_SensorClasificacionA = false;
+                _state.I5_SensorClasificacionB = false;
                 _state.Q1_MotorBanda = false;
                 _state.Q2_DesviadorCarrilA = false;
                 _state.Q3_DesviadorCarrilB = false;
@@ -130,6 +133,23 @@ public class ConveyorPlcService : BackgroundService
                         _state.I3_SensorPresenciaInicio = false;
                         _state.EstadoActual = EstadoBanda.PiezaEnTransito;
                         _state.MensajeHmi = "Pieza detectada en I3. Avanzando hacia zona de clasificación...";
+                    }
+                    // Continuidad de línea: piezas que ya venían en banda tras reanudar de STOP (I2)
+                    else if (_state.I4_SensorClasificacionA && !_state.I5_SensorClasificacionB)
+                    {
+                        _state.I4_SensorClasificacionA = false;
+                        _state.TiempoActualDesviadorSeg = 0;
+                        _state.ContadorCategoriaA++;
+                        _state.EstadoActual = EstadoBanda.ClasificandoCarrilA;
+                        _state.MensajeHmi = "Pieza Tipo A detectada en línea (I4). Activando cilindro desviador A (Q2)...";
+                    }
+                    else if (_state.I5_SensorClasificacionB && !_state.I4_SensorClasificacionA)
+                    {
+                        _state.I5_SensorClasificacionB = false;
+                        _state.TiempoActualDesviadorSeg = 0;
+                        _state.ContadorCategoriaB++;
+                        _state.EstadoActual = EstadoBanda.ClasificandoCarrilB;
+                        _state.MensajeHmi = "Pieza Tipo B detectada en línea (I5). Activando cilindro desviador B (Q3)...";
                     }
                     break;
 

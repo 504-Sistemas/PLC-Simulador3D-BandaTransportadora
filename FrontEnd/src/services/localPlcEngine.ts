@@ -124,6 +124,8 @@ export class LocalPlcEngine {
     if (this.state.i2_Paro) {
       this.state.i2_Paro = false; // Consumir el pulso
       this.state.i1_Marcha = false; // Limpiar cualquier pulso latente de START
+      this.state.i4_SensorClasificacionA = false;
+      this.state.i5_SensorClasificacionB = false;
       this.state.q1_MotorBanda = false;
       this.state.q2_DesviadorCarrilA = false;
       this.state.q3_DesviadorCarrilB = false;
@@ -174,6 +176,23 @@ export class LocalPlcEngine {
           this.state.i3_SensorPresenciaInicio = false;
           this.state.estadoActual = 2; // PiezaEnTransito
           this.state.mensajeHmi = 'Pieza detectada en I3. Avanzando hacia zona de clasificación...';
+        }
+        // Continuidad de línea: si una pieza ya venía en banda tras reanudar de STOP (I2)
+        else if (this.state.i4_SensorClasificacionA && !this.state.i5_SensorClasificacionB) {
+          this.state.i4_SensorClasificacionA = false;
+          this.state.tiempoActualDesviadorSeg = 0;
+          this.state.contadorCategoriaA++;
+          this.state.totalClasificadas = this.state.contadorCategoriaA + this.state.contadorCategoriaB;
+          this.state.estadoActual = 3; // ClasificandoCarrilA
+          this.state.mensajeHmi = 'Pieza Tipo A detectada en línea (I4). Activando cilindro desviador A (Q2)...';
+        }
+        else if (this.state.i5_SensorClasificacionB && !this.state.i4_SensorClasificacionA) {
+          this.state.i5_SensorClasificacionB = false;
+          this.state.tiempoActualDesviadorSeg = 0;
+          this.state.contadorCategoriaB++;
+          this.state.totalClasificadas = this.state.contadorCategoriaA + this.state.contadorCategoriaB;
+          this.state.estadoActual = 4; // ClasificandoCarrilB
+          this.state.mensajeHmi = 'Pieza Tipo B detectada en línea (I5). Activando cilindro desviador B (Q3)...';
         }
         break;
 
